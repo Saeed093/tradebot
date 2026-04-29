@@ -1,0 +1,157 @@
+SMC TRADING BOT - EASY START GUIDE (FOR BEGINNERS)
+=================================================
+
+This file explains how to run the project in very simple steps.
+Follow each step in order.
+
+
+WHAT THIS APP DOES
+------------------
+1) Lets you upload chart images and strategy files
+2) Stores data in a database
+3) Shows a web dashboard in your browser
+4) Lets you test model predictions
+
+
+BEFORE YOU START (ONE-TIME INSTALLS)
+------------------------------------
+You need these installed on your computer:
+
+1) Python 3.10 or newer
+2) Node.js 18 or newer (includes npm)
+3) Docker Desktop
+
+How to check:
+- Open PowerShell and run:
+  python --version
+  node --version
+  npm --version
+  docker --version
+
+If any command fails, install that tool first, then continue.
+
+
+IMPORTANT FOLDER
+----------------
+All commands below should be run from this folder:
+
+d:\cursor\trading-bot
+
+In PowerShell:
+cd d:\cursor\trading-bot
+
+
+STEP 1 - START DATABASE (POSTGRES)
+----------------------------------
+Choose ONE option:
+
+Option A - Local PostgreSQL (installed on your PC)
+- Make sure PostgreSQL service is running
+- Make sure your database exists and is called: trading_bot
+- Default port should be: 5432
+
+Option B - Docker PostgreSQL
+Run:
+docker compose up postgres -d
+
+How to verify (docker option):
+docker compose ps
+
+
+STEP 2 - START BACKEND API (PYTHON)
+-----------------------------------
+Open a NEW PowerShell window and run:
+
+cd d:\cursor\trading-bot\backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m alembic -c migrations/alembic.ini upgrade head
+uvicorn app.main:app --reload --port 8000
+
+What this does:
+- Creates/updates all DB tables using migration script
+- Starts the backend server at http://localhost:8000
+
+How to verify:
+- Open this URL in browser:
+  http://localhost:8000/api/health
+- You should see: {"status":"ok","version":"0.1.0"}
+
+
+STEP 3 - START FRONTEND DASHBOARD (REACT)
+-----------------------------------------
+Open another NEW PowerShell window and run:
+
+cd d:\cursor\trading-bot\frontend
+npm.cmd install
+npm.cmd run dev
+
+What this does:
+- Starts the web dashboard at http://localhost:5173
+
+Open in browser:
+http://localhost:5173
+
+
+STEP 4 - USE THE APP
+--------------------
+1) Go to "Data Ingestion" page
+2) Upload:
+   - TradingView chart screenshots
+   - PineScript/MQ5 files
+   - MT5 trade history CSV
+3) Go to "Chart Analysis" and test predictions
+4) Go to "Trade Journal" and label trades as good/bad
+
+
+STOPPING THE APP
+----------------
+To stop backend or frontend:
+- Press CTRL + C in those terminal windows
+
+To stop database:
+cd d:\cursor\trading-bot
+docker compose down
+
+
+IF SOMETHING DOES NOT WORK
+--------------------------
+1) Check all 3 services are running:
+   - postgres (docker)
+   - backend (uvicorn terminal)
+   - frontend (vite terminal)
+
+2) Common fix:
+- Stop everything
+- Run again in the same order:
+  1. database
+  2. backend
+  3. frontend
+
+3) If port is busy:
+- Backend port: 8000
+- Frontend port: 5173
+- Postgres port: 5432
+
+
+OPTIONAL - TRAIN MODEL LATER
+----------------------------
+Do this only after you upload enough labeled data.
+
+In new PowerShell:
+cd d:\cursor\trading-bot\ml
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python src/training/train.py --config-dir config
+
+
+QUICK CHECKLIST
+---------------
+[ ] Docker running
+[ ] Postgres started
+[ ] Backend running on 8000
+[ ] Frontend running on 5173
+[ ] Browser opens dashboard
+

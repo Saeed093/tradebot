@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface-900 text-gray-100 antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface-800 border border-surface-600 rounded-lg p-4;
+  }
+  .btn-primary {
+    @apply px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors;
+  }
+  .btn-success {
+    @apply px-4 py-2 bg-accent-buy hover:bg-green-600 text-white rounded-lg font-medium transition-colors;
+  }
+  .btn-danger {
+    @apply px-4 py-2 bg-accent-sell hover:bg-red-600 text-white rounded-lg font-medium transition-colors;
+  }
+  .input-field {
+    @apply w-full px-3 py-2 bg-surface-700 border border-surface-600 rounded-lg text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500;
+  }
+}
