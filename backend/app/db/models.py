@@ -132,3 +132,152 @@ class TrainingDataset(Base):
 
     training_run: Mapped["TrainingRun"] = relationship(back_populates="dataset_entries")
     chart: Mapped["ChartImage"] = relationship()
+
+
+# --- Market Intelligence Tables ---
+
+class MarketSnapshot(Base):
+    """Per-instrument time-series snapshot. Covers PSX indices, sector indices,
+    global benchmarks (Brent/WTI/Gold/BTC), and FX (USD/PKR)."""
+    __tablename__ = "market_snapshots"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    asset_class: Mapped[str] = mapped_column(String(30), nullable=False)  # psx_index, sector_index, equity, commodity, crypto, fx, rate
+    symbol: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    name: Mapped[str | None] = mapped_column(String(120))
+    last: Mapped[float | None] = mapped_column(Float)
+    change_abs: Mapped[float | None] = mapped_column(Float)
+    change_pct: Mapped[float | None] = mapped_column(Float)
+    volume: Mapped[float | None] = mapped_column(Float)
+    extra: Mapped[dict | None] = mapped_column(JSON)  # high/low/open/etc.
+    source: Mapped[str] = mapped_column(String(40), nullable=False)  # psx, yahoo, coinmarketcap, sbp, manual
+    captured_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class MarketQuote(Base):
+    """End-of-day quote for an individual PSX scrip."""
+    __tablename__ = "market_quotes"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    name: Mapped[str | None] = mapped_column(String(120))
+    sector: Mapped[str | None] = mapped_column(String(60), index=True)
+    ldcp: Mapped[float | None] = mapped_column(Float)
+    open_px: Mapped[float | None] = mapped_column(Float)
+    high: Mapped[float | None] = mapped_column(Float)
+    low: Mapped[float | None] = mapped_column(Float)
+    current: Mapped[float | None] = mapped_column(Float)
+    change_abs: Mapped[float | None] = mapped_column(Float)
+    volume: Mapped[float | None] = mapped_column(Float)
+    trade_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class NccplFlow(Base):
+    """Daily NCCPL FIPI / LIPI flow data."""
+    __tablename__ = "nccpl_flows"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    flow_date: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    investor_type: Mapped[str] = mapped_column(String(40), nullable=False)  # FIPI, Individuals, Companies, Banks/DFI, Mutual Funds, NBFC, Brokers, Insurance, Other
+    gross_buy: Mapped[float | None] = mapped_column(Float)
+    gross_sell: Mapped[float | None] = mapped_column(Float)
+    net: Mapped[float | None] = mapped_column(Float)
+    raw: Mapped[dict | None] = mapped_column(JSON)
+    captured_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class NewsArticle(Base):
+    """Scraped business news from PSX-relevant publishers."""
+    __tablename__ = "news_articles"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    source: Mapped[str] = mapped_column(String(40), nullable=False, index=True)  # brecorder, thenews, dawn, tribune, propakistani
+    url: Mapped[str] = mapped_column(String(500), nullable=False, unique=True)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    summary: Mapped[str | None] = mapped_column(Text)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    tags: Mapped[list | None] = mapped_column(JSON)  # ["energy", "psx", "hormuz", ...]
+    impact: Mapped[str | None] = mapped_column(String(20))  # bullish, bearish, neutral
+    related_symbols: Mapped[list | None] = mapped_column(JSON)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PortfolioHolding(Base):
+    """User portfolio holdings (manual entry or imported)."""
+    __tablename__ = "portfolio_holdings"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    avg_cost: Mapped[float | None] = mapped_column(Float)
+    notes: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PortfolioRecommendation(Base):
+    """Generated buy / sell / hold / trim per symbol with reasoning."""
+    __tablename__ = "portfolio_recommendations"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    action: Mapped[str] = mapped_column(String(20), nullable=False)  # BUY, ADD, HOLD, TRIM, SELL
+    confidence: Mapped[float | None] = mapped_column(Float)
+    target_price: Mapped[float | None] = mapped_column(Float)
+    stop_loss: Mapped[float | None] = mapped_column(Float)
+    rationale: Mapped[str | None] = mapped_column(Text)
+    checklist: Mapped[dict | None] = mapped_column(JSON)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class ChecklistRun(Base):
+    """Daily 8-point footprint checklist evaluation."""
+    __tablename__ = "checklist_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    run_date: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    overall_bias: Mapped[str | None] = mapped_column(String(20))  # risk_on, risk_off, mixed
+    score: Mapped[int | None] = mapped_column(Integer)  # 0..8 green points
+    items: Mapped[list | None] = mapped_column(JSON)  # detailed checklist
+    summary: Mapped[str | None] = mapped_column(Text)
+
+
+class ResearchReport(Base):
+    """Parsed brokerage research report (Morning Shout, Leverage Report, etc.)."""
+    __tablename__ = "research_reports"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    source: Mapped[str] = mapped_column(String(40), nullable=False, index=True)  # ktrade, kasb, manual
+    report_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)  # morning_shout, leverage_report, unknown
+    title: Mapped[str | None] = mapped_column(String(255))
+    report_date: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    file_name: Mapped[str | None] = mapped_column(String(255))
+    file_path: Mapped[str | None] = mapped_column(String(500))
+    payload: Mapped[dict | None] = mapped_column(JSON)  # parsed structured data
+    raw_text: Mapped[str | None] = mapped_column(Text)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+
+
+class LeverageSnapshot(Base):
+    """Daily leverage exposure per stock per product (MTS / MFS / DFC / TOTAL)."""
+    __tablename__ = "leverage_snapshots"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    report_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("research_reports.id"))
+    flow_date: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    bucket: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # TOTAL, MTS, MFS, DFC
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    volume_mn: Mapped[float | None] = mapped_column(Float)
+    value_pkr_mn: Mapped[float | None] = mapped_column(Float)
+    captured_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class AiMarketBrief(Base):
+    """Cached Qwen-generated market pulse brief tied to a snapshot timestamp."""
+    __tablename__ = "ai_market_briefs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=gen_uuid)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    model_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    snapshot_captured_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)

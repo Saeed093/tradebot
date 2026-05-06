@@ -8,6 +8,7 @@ build/
 venv/
 node_modules/
 frontend/dist/
+frontend/tsconfig.tsbuildinfo
 data/raw/
 outputs/
 ml/checkpoints/
@@ -16,3 +17,4 @@ ml/checkpoints/
 *.bin
 *.safetensors
 .DS_Store
+backend/uploads/research/

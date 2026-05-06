@@ -50,15 +50,33 @@ export async function annotateChart(data: Record<string, unknown>) {
   return api.post("/dataset/annotate", data);
 }
 
-export async function analyzeChart(file?: File, chartId?: string) {
+export async function analyzeChart(file?: File, chartId?: string, notes?: string) {
   if (file) {
     const form = new FormData();
     form.append("file", file);
+    if (notes && notes.trim().length > 0) form.append("notes", notes);
     return api.post("/inference/analyze", form, {
       headers: { "Content-Type": "multipart/form-data" },
     });
   }
-  return api.post("/inference/analyze", null, { params: { chart_id: chartId } });
+  const form = new FormData();
+  if (notes && notes.trim().length > 0) form.append("notes", notes);
+  return api.post("/inference/analyze", form, {
+    params: chartId ? { chart_id: chartId } : undefined,
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+export async function getCustomPrompt() {
+  return api.get<{ content: string }>("/prompt/custom");
+}
+
+export async function saveCustomPrompt(content: string) {
+  return api.post<{ content: string }>("/prompt/custom", { content });
+}
+
+export async function appendPromptFeedback(note: string) {
+  return api.post<{ content: string }>("/prompt/feedback", { note });
 }
 
 export async function getTrades(params?: Record<string, string | number>) {

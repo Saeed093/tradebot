@@ -5,9 +5,11 @@ import {
   Brain,
   BookOpen,
   Radio,
+  Activity,
 } from "lucide-react";
 
 const navItems = [
+  { to: "/market", label: "Market Pulse", icon: Activity },
   { to: "/ingest", label: "Data Ingestion", icon: Upload },
   { to: "/charts", label: "Chart Analysis", icon: BarChart3 },
   { to: "/training", label: "Training", icon: Brain },
